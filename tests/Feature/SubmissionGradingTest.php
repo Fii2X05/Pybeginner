@@ -79,8 +79,10 @@ class SubmissionGradingTest extends TestCase
             'source_code' => 'print(1)',
         ];
 
-        $this->postJson(route('submissions.run'), $payload)->assertUnauthorized();
-        $this->postJson(route('submissions.execute'), $payload)->assertUnauthorized();
+        $this->postJson(route('submissions.test-case.run', [
+            'exerciseId' => $exerciseId,
+            'testCaseId' => DB::table('test_cases')->where('exercise_id', $exerciseId)->value('id'),
+        ]), $payload)->assertUnauthorized();
         $this->postJson(route('submissions.submit'), $payload)->assertUnauthorized();
 
         Http::assertNothingSent();
@@ -640,12 +642,11 @@ class SubmissionGradingTest extends TestCase
             ->assertOk()
             ->assertSee('id="editor"', false)
             ->assertSee('placeholder="Masukkan input : "', false)
-            ->assertSee('Input Program (Jalankan Kode)')
-            ->assertSee('Input manual:')
-            ->assertSee('Hasil ini terpisah dari test case acuan')
-            ->assertSee('Penilaian test case menggunakan input acuan')
-            ->assertSee('Input Program hanya untuk Jalankan Kode dan tidak mengubah status')
-            ->assertSee('Uji test case ini')
+            ->assertSee('Isi input manual (STDIN) untuk')
+            ->assertSee('Status test case memakai input acuan yang ditampilkan di kartu ini.')
+            ->assertSee('Penilaian test case memakai input acuan di kartu sebelah kiri.')
+            ->assertSee('Input Program hanya dipakai oleh Jalankan Kode dan tidak mengubah status test case.')
+            ->assertSee('Uji Semua Test Case')
             ->assertSee('assert jumlah(2, 3) == 5')
             ->assertSee('const RUN_URL =', false);
     }
@@ -710,6 +711,12 @@ class SubmissionGradingTest extends TestCase
 
     public function test_concurrent_submission_is_rejected_with_429(): void
     {
+        Http::fake(fn () => Http::response([
+            'status' => ['id' => 3, 'description' => 'Accepted'],
+            'stdout' => "5\n",
+            'time' => '0.01',
+        ]));
+
         $exerciseId = $this->createExercise([
             [
                 'assertion_code' => 'assert jumlah(2, 3) == 5',

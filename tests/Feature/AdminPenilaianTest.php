@@ -39,7 +39,7 @@ class AdminPenilaianTest extends TestCase
         $this->get(route('admin.penilaian'))
             ->assertOk()
             ->assertSee('Lolos')
-            ->assertDontSee('Belum Lolos');
+            ->assertDontSee('bg-amber-50 text-amber-700', false);
     }
 
     private function makeSubmission(string $status, int $score): Submission

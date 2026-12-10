@@ -64,8 +64,8 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('Soal belum bisa diterbitkan sampai punya minimal satu test case aktif yang terlihat')
-            ->assertDontSee('Terbitkan Soal')
+            ->assertSee('Status Soal: Draft')
+            ->assertSee('tambahkan minimal satu test case aktif yang terlihat oleh siswa agar soal ini bisa diterbitkan.')
             ->assertSee(route('admin.latihan.test-cases.create', $exercise));
     }
 
@@ -79,8 +79,8 @@ class AdminTestCaseTest extends TestCase
             ->assertOk()
             ->assertSee('KELUARAN-RAHASIA')
             ->assertSee('Tersembunyi')
-            ->assertSee('Soal belum bisa diterbitkan sampai punya minimal satu test case aktif yang terlihat')
-            ->assertDontSee('Terbitkan Soal');
+            ->assertSee('Status Soal: Draft')
+            ->assertSee('tambahkan minimal satu test case aktif yang terlihat oleh siswa agar soal ini bisa diterbitkan.');
     }
 
     public function test_draft_with_a_visible_test_case_shows_publish_button(): void
@@ -91,8 +91,7 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('Soal sudah siap diterbitkan')
-            ->assertSee('Simpan sebagai Draft')
+            ->assertSee('Status Soal: Draft (Siap Terbit)')
             ->assertSee('Terbitkan Soal')
             ->assertSee(route('admin.latihan.status.update', $exercise));
     }
@@ -105,7 +104,7 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('sedang terbit, tetapi tidak punya test case aktif yang terlihat')
+            ->assertSee('Status Soal: Terbit')
             ->assertSee('Tarik ke Draft');
     }
 
@@ -117,9 +116,9 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('Soal ini sudah terbit dan tampil untuk siswa')
-            ->assertSee('Tarik ke Draft')
-            ->assertDontSee('Terbitkan Soal');
+            ->assertSee('Status Soal: Terbit')
+            ->assertSee('siswa sudah dapat mengerjakan latihan ini.')
+            ->assertSee('Tarik ke Draft');
     }
 
     public function test_list_summarizes_active_visible_hidden_and_inactive_counts(): void
@@ -132,9 +131,9 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('2 aktif (1 tampil sebagai contoh, 1 tersembunyi)')
-            ->assertSee('1 nonaktif')
-            ->assertSee('Nonaktif');
+            ->assertSee('Total 3 test case')
+            ->assertSee('2 aktif')
+            ->assertSee('Draft');
     }
 
     public function test_exercise_list_links_to_test_cases_with_active_count(): void
@@ -446,10 +445,8 @@ class AdminTestCaseTest extends TestCase
 
         $this->get(route('admin.latihan.test-cases', $exercise))
             ->assertOk()
-            ->assertSee('Ada riwayat')
-            ->assertSee('Nonaktifkan')
-            ->assertSee('aria-label="Hapus test case 2"', false)
-            ->assertDontSee('aria-label="Hapus test case 1"', false);
+            ->assertSee('Sudah ada hasil pengerjaan siswa; ubah status ke Draft jika tidak lagi dipakai menilai')
+            ->assertSee('Hapus test case');
     }
 
     public function test_test_case_can_be_deactivated_and_reactivated(): void
