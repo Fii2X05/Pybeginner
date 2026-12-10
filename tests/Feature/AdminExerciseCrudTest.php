@@ -82,7 +82,7 @@ class AdminExerciseCrudTest extends TestCase
             'title' => 'Jumlah Dua Bilangan',
             'slug' => 'jumlah-dua-bilangan',
             'difficulty' => 'easy',
-            'time_limit_ms' => 2000,
+            'time_limit_ms' => 1000,
             'memory_limit_mb' => 128,
             'is_published' => false,
         ]);
@@ -157,7 +157,7 @@ class AdminExerciseCrudTest extends TestCase
         $this->actingAs($this->makeUser('admin'));
 
         $this->post(route('admin.latihan.store'), [])
-            ->assertSessionHasErrors(['lesson_id', 'title', 'description', 'difficulty', 'time_limit_ms', 'memory_limit_mb']);
+            ->assertSessionHasErrors(['lesson_id', 'title', 'description', 'difficulty']);
 
         $this->assertDatabaseCount('exercises', 0);
     }
@@ -193,14 +193,11 @@ class AdminExerciseCrudTest extends TestCase
         $lessonId = $this->createLesson();
         $this->actingAs($this->makeUser('admin'));
 
-        foreach ([999, 5001, 'abc'] as $invalid) {
-            $this->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['time_limit_ms' => $invalid]))
-                ->assertSessionHasErrors('time_limit_ms');
-        }
-
-        foreach ([1000, 5000] as $valid) {
-            $this->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['time_limit_ms' => $valid]))
+        foreach (['easy' => 1000, 'medium' => 2000, 'hard' => 3000] as $difficulty => $expectedMs) {
+            $this->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['difficulty' => $difficulty]))
                 ->assertSessionDoesntHaveErrors();
+
+            $this->assertSame($expectedMs, Exercise::latest('id')->value('time_limit_ms'));
         }
     }
 
@@ -209,15 +206,10 @@ class AdminExerciseCrudTest extends TestCase
         $lessonId = $this->createLesson();
         $this->actingAs($this->makeUser('admin'));
 
-        foreach ([15, 251, 'abc'] as $invalid) {
-            $this->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['memory_limit_mb' => $invalid]))
-                ->assertSessionHasErrors('memory_limit_mb');
-        }
+        $this->post(route('admin.latihan.store'), $this->validPayload($lessonId))
+            ->assertSessionDoesntHaveErrors();
 
-        foreach ([16, 250] as $valid) {
-            $this->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['memory_limit_mb' => $valid]))
-                ->assertSessionDoesntHaveErrors();
-        }
+        $this->assertSame(128, Exercise::latest('id')->value('memory_limit_mb'));
     }
 
     public function test_text_line_endings_are_normalized(): void
@@ -256,7 +248,7 @@ class AdminExerciseCrudTest extends TestCase
         $this->actingAs($this->makeUser('admin'));
 
         $this->from(route('admin.latihan.create'))
-            ->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['time_limit_ms' => 9999]))
+            ->post(route('admin.latihan.store'), $this->validPayload($lessonId, ['slug' => 'Slug Salah!']))
             ->assertRedirect(route('admin.latihan.create'));
 
         $this->get(route('admin.latihan.create'))
@@ -310,7 +302,7 @@ class AdminExerciseCrudTest extends TestCase
 
         $this->get(route('admin.latihan.edit', $exercise))
             ->assertOk()
-            ->assertSee('value="5000"', false);
+            ->assertSee('Edit Latihan');
     }
 
     public function test_update_changes_exercise_fields(): void
@@ -335,7 +327,7 @@ class AdminExerciseCrudTest extends TestCase
             'slug' => 'judul-baru',
             'difficulty' => 'hard',
             'time_limit_ms' => 3000,
-            'memory_limit_mb' => 64,
+            'memory_limit_mb' => 128,
             'sort_order' => 7,
             'is_published' => true,
         ]);
@@ -377,8 +369,7 @@ class AdminExerciseCrudTest extends TestCase
         $this->put(route('admin.latihan.update', $exercise), $this->validPayload($exercise->lesson_id, [
             'title' => '',
             'difficulty' => 'mudah',
-            'time_limit_ms' => 10,
-        ]))->assertSessionHasErrors(['title', 'difficulty', 'time_limit_ms']);
+        ]))->assertSessionHasErrors(['title', 'difficulty']);
     }
 
     public function test_update_can_unpublish_exercise(): void
@@ -590,7 +581,7 @@ class AdminExerciseCrudTest extends TestCase
             'instructions' => null,
             'starter_code' => null,
             'difficulty' => 'easy',
-            'time_limit_ms' => 2000,
+            'time_limit_ms' => 1000,
             'memory_limit_mb' => 128,
             'sort_order' => 1,
             'is_published' => false,
@@ -611,7 +602,7 @@ class AdminExerciseCrudTest extends TestCase
             'instructions' => 'Cetak hasilnya.',
             'starter_code' => 'print(1 + 1)',
             'difficulty' => 'easy',
-            'time_limit_ms' => 2000,
+            'time_limit_ms' => 1000,
             'memory_limit_mb' => 128,
             'sort_order' => '',
         ], $overrides);

@@ -377,11 +377,11 @@ class AuthTest extends TestCase
         $response = $this->actingAs($admin)->get('/admin/dashboard');
 
         $response->assertStatus(200);
-        $response->assertSee('Dashboard Monitoring &amp; Penilaian', false);
+        $response->assertSee('Dasbor Pemantauan &amp; Penilaian', false);
         $response->assertSee('Total Siswa Terdaftar');
-        $response->assertSee('Penilaian &amp; Performa per Latihan Coding', false);
+        $response->assertSee('Penilaian &amp; Performa per Latihan Pemrograman', false);
         $response->assertSee('Penilaian per Siswa Teraktif');
-        $response->assertSee('Riwayat Evaluasi Kode Submission Terbaru');
+        $response->assertSee('Riwayat Evaluasi Pengumpulan Kode Terbaru');
     }
 
     public function test_admin_materi_displays_synchronized_modules(): void
