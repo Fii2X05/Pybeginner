@@ -31,41 +31,41 @@ class AdminStudentManagementTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         User::factory()->create([
-            'name' => 'Rina Mentor',
-            'email' => 'rina.mentor@example.com',
-            'role' => 'mentor',
+            'name' => 'Rina Learner',
+            'email' => 'rina.learner@example.com',
+            'role' => 'learner',
             'google_id' => 'google-rina',
             'is_suspended' => true,
         ]);
         User::factory()->create([
-            'name' => 'Rina Learner',
+            'name' => 'Rina Admin',
+            'role' => 'admin',
+            'google_id' => 'google-rina-admin',
+            'is_suspended' => true,
+        ]);
+        User::factory()->create([
+            'name' => 'Rina Email Learner',
             'role' => 'learner',
-            'google_id' => 'google-rina-learner',
             'is_suspended' => true,
         ]);
         User::factory()->create([
-            'name' => 'Rina Email Mentor',
-            'role' => 'mentor',
-            'is_suspended' => true,
-        ]);
-        User::factory()->create([
-            'name' => 'Rina Active Mentor',
-            'role' => 'mentor',
+            'name' => 'Rina Active Learner',
+            'role' => 'learner',
             'google_id' => 'google-rina-active',
         ]);
 
         $this->actingAs($admin)
             ->get(route('admin.siswa', [
                 'search' => 'rina',
-                'role' => 'mentor',
+                'role' => 'learner',
                 'registration' => 'google',
                 'status' => 'suspended',
             ]))
             ->assertOk()
-            ->assertSee('Rina Mentor')
-            ->assertDontSee('Rina Learner')
-            ->assertDontSee('Rina Email Mentor')
-            ->assertDontSee('Rina Active Mentor');
+            ->assertSee('Rina Learner')
+            ->assertDontSee('Rina Admin')
+            ->assertDontSee('Rina Email Learner')
+            ->assertDontSee('Rina Active Learner');
     }
 
     public function test_user_pagination_preserves_only_validated_filters(): void
@@ -74,22 +74,22 @@ class AdminStudentManagementTest extends TestCase
 
         for ($index = 1; $index <= 17; $index++) {
             User::factory()->create([
-                'name' => sprintf('Page Mentor %02d', $index),
-                'role' => 'mentor',
+                'name' => sprintf('Page Learner %02d', $index),
+                'role' => 'learner',
             ]);
         }
 
         $response = $this->actingAs($admin)->get(route('admin.siswa', [
-            'search' => 'Page Mentor',
-            'role' => 'mentor',
+            'search' => 'Page Learner',
+            'role' => 'learner',
             'page' => 2,
             'tracking' => 'unvalidated-value',
         ]));
 
         $response->assertOk()
-            ->assertSee('Page Mentor 16')
-            ->assertSee('Page Mentor 17')
-            ->assertDontSee('Page Mentor 01');
+            ->assertSee('Page Learner 16')
+            ->assertSee('Page Learner 17')
+            ->assertDontSee('Page Learner 01');
 
         preg_match_all('/href="([^"]*page=\d+[^"]*)"/', $response->getContent(), $matches);
         $paginationUrls = array_map(
@@ -109,8 +109,8 @@ class AdminStudentManagementTest extends TestCase
         }
 
         $this->assertNotNull($firstPageQuery, 'A link to the first results page should be rendered.');
-        $this->assertSame('Page Mentor', $firstPageQuery['search'] ?? null);
-        $this->assertSame('mentor', $firstPageQuery['role'] ?? null);
+        $this->assertSame('Page Learner', $firstPageQuery['search'] ?? null);
+        $this->assertSame('learner', $firstPageQuery['role'] ?? null);
         $this->assertArrayNotHasKey('tracking', $firstPageQuery);
     }
 
@@ -119,7 +119,6 @@ class AdminStudentManagementTest extends TestCase
         $admin = User::factory()->create(['name' => 'Current Administrator', 'role' => 'admin']);
         User::factory()->create(['name' => 'Listed Administrator', 'role' => 'admin']);
         User::factory()->create(['name' => 'Learner User', 'role' => 'learner']);
-        User::factory()->create(['name' => 'Mentor User', 'role' => 'mentor']);
 
         $this->actingAs($admin)
             ->get(route('admin.siswa'))
@@ -127,13 +126,11 @@ class AdminStudentManagementTest extends TestCase
             ->assertSee('Kelola Pengguna')
             ->assertSee('Listed Administrator')
             ->assertSee('Learner User')
-            ->assertSee('Mentor User')
-            ->assertSee('Semua role');
+            ->assertSee('Semua peran');
 
-        $this->get(route('admin.siswa', ['role' => 'mentor']))
+        $this->get(route('admin.siswa', ['role' => 'learner']))
             ->assertOk()
-            ->assertSee('Mentor User')
-            ->assertDontSee('Learner User')
+            ->assertSee('Learner User')
             ->assertDontSee('Listed Administrator');
     }
 

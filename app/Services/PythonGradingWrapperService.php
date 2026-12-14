@@ -44,7 +44,10 @@ class PythonGradingWrapperService
         })->all();
 
         $encodedUserCode = json_encode($userCode, JSON_THROW_ON_ERROR);
-        $encodedCases = json_encode($serializedCases, JSON_THROW_ON_ERROR);
+        $encodedCasesJsonString = json_encode(
+            json_encode($serializedCases, JSON_THROW_ON_ERROR),
+            JSON_THROW_ON_ERROR
+        );
         $encodedToken = json_encode($token, JSON_THROW_ON_ERROR);
 
         return <<<PYTHON
@@ -55,7 +58,7 @@ import sys
 import traceback
 
 _USER_CODE = {$encodedUserCode}
-_TEST_CASES = {$encodedCases}
+_TEST_CASES = json.loads({$encodedCasesJsonString})
 _RESULT_TOKEN = {$encodedToken}
 _MAX_STDOUT_LEN = 10000
 

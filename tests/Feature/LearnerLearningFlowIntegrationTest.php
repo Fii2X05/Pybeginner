@@ -10,6 +10,7 @@ use App\Models\Submission;
 use App\Models\TestCase as ExerciseTestCase;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -76,11 +77,40 @@ class LearnerLearningFlowIntegrationTest extends TestCase
         $this->assertDatabaseHas('exercises', ['id' => $exercise->id, 'is_published' => true]);
 
         $sourceCode = "a = int(input())\nb = int(input())\nprint(a + b)";
-        Http::fake(fn () => Http::response([
-            'status' => ['id' => 3, 'description' => 'Accepted'],
-            'stdout' => "5\n",
-            'time' => '0.01',
-        ]));
+        Http::fake(function (ClientRequest $request) use ($testCase) {
+            $source = $request->data()['source_code'] ?? '';
+
+            if (preg_match('/_RESULT_TOKEN = "([^"]+)"/', $source, $matches)) {
+                $payload = [
+                    'compile_error' => null,
+                    'runtime_error' => null,
+                    'user_stdout' => "5\n",
+                    'user_stderr' => '',
+                    'results' => [
+                        [
+                            'test_case_id' => $testCase->id,
+                            'is_hidden' => false,
+                            'weight' => 1,
+                            'passed' => true,
+                            'actual_output' => "5\n",
+                            'error' => null,
+                        ],
+                    ],
+                ];
+
+                return Http::response([
+                    'status' => ['id' => 3, 'description' => 'Accepted'],
+                    'stdout' => "\n{$matches[1]}:".json_encode($payload, JSON_THROW_ON_ERROR)."\n",
+                    'time' => '0.01',
+                ]);
+            }
+
+            return Http::response([
+                'status' => ['id' => 3, 'description' => 'Accepted'],
+                'stdout' => "5\n",
+                'time' => '0.01',
+            ]);
+        });
 
         $this->actingAs($learner)
             ->get(route('module.show', [$course, $module]))

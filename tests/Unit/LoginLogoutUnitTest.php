@@ -17,25 +17,33 @@ class LoginLogoutUnitTest extends TestCase
     {
         $this->assertTrue(Route::has('login'));
         $this->assertTrue(Route::has('login.store'));
+        $this->assertTrue(Route::has('register'));
+        $this->assertTrue(Route::has('register.store'));
         $this->assertTrue(Route::has('logout'));
         $this->assertTrue(Route::has('auth.google'));
         $this->assertTrue(Route::has('auth.google.callback'));
 
         $this->assertContains('GET', Route::getRoutes()->getByName('login')->methods());
         $this->assertContains('POST', Route::getRoutes()->getByName('login.store')->methods());
+        $this->assertContains('GET', Route::getRoutes()->getByName('register')->methods());
+        $this->assertContains('POST', Route::getRoutes()->getByName('register.store')->methods());
         $this->assertContains('POST', Route::getRoutes()->getByName('logout')->methods());
     }
 
     /**
-     * Memastikan route halaman dan proses login dilindungi oleh middleware guest.
+     * Memastikan route halaman dan proses login serta register dilindungi oleh middleware guest.
      */
     public function test_login_routes_are_protected_by_guest_middleware(): void
     {
         $loginRoute = Route::getRoutes()->getByName('login');
         $loginStoreRoute = Route::getRoutes()->getByName('login.store');
+        $registerRoute = Route::getRoutes()->getByName('register');
+        $registerStoreRoute = Route::getRoutes()->getByName('register.store');
 
         $this->assertContains('guest', $loginRoute->gatherMiddleware());
         $this->assertContains('guest', $loginStoreRoute->gatherMiddleware());
+        $this->assertContains('guest', $registerRoute->gatherMiddleware());
+        $this->assertContains('guest', $registerStoreRoute->gatherMiddleware());
     }
 
     /**
@@ -49,11 +57,12 @@ class LoginLogoutUnitTest extends TestCase
     }
 
     /**
-     * Memastikan template view login tersedia.
+     * Memastikan template view login dan register tersedia.
      */
     public function test_login_view_template_exists(): void
     {
         $this->assertTrue(View::exists('login'));
+        $this->assertTrue(View::exists('register'));
     }
 
     /**
@@ -66,5 +75,17 @@ class LoginLogoutUnitTest extends TestCase
 
         $this->assertInstanceOf(ViewInstance::class, $view);
         $this->assertSame('login', $view->name());
+    }
+
+    /**
+     * Memastikan AuthController::showRegisterForm mengembalikan view 'register'.
+     */
+    public function test_auth_controller_show_register_form_returns_register_view(): void
+    {
+        $controller = new AuthController;
+        $view = $controller->showRegisterForm();
+
+        $this->assertInstanceOf(ViewInstance::class, $view);
+        $this->assertSame('register', $view->name());
     }
 }

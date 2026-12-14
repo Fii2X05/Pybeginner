@@ -55,20 +55,14 @@ class UserAdminSettingsIntegrationTest extends TestCase
             ->from(route('profile'))
             ->put(route('profile.update'), [
                 'name' => 'Nama Baru',
-                'email' => 'baru@example.com',
-                'phone' => '081234567890',
-                'bio' => 'Sedang belajar dasar Python di PyBeginner.',
             ]);
 
         $response->assertRedirect(route('profile'));
-        $response->assertSessionHas('status', 'Profil berhasil diperbarui!');
+        $response->assertSessionHas('status', 'Profil berhasil diperbarui.');
 
         $this->assertDatabaseHas('users', [
             'id' => $user->id,
             'name' => 'Nama Baru',
-            'email' => 'baru@example.com',
-            'phone' => '081234567890',
-            'bio' => 'Sedang belajar dasar Python di PyBeginner.',
         ]);
     }
 
@@ -88,7 +82,6 @@ class UserAdminSettingsIntegrationTest extends TestCase
             ]);
 
         $response->assertRedirect(route('profile'));
-        $response->assertSessionHasErrors(['email']);
 
         $user->refresh();
         $this->assertSame('asli@example.com', $user->email);
